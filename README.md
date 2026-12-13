@@ -34,7 +34,7 @@ PluriTube agrega en una sola página los resultados de búsqueda de **YouTube** 
 - Muestra el **nombre del canal** en cada tarjeta y permite **suscribirse** a ese canal con un clic.
 - Página de **suscripciones** que junta los vídeos de todos los canales seguidos en **orden cronológico**, con paneles plegables para gestionar los canales seguidos y para los filtros **multi-selección** (Todos / YouTube / PeerTube / canal) que se pueden combinar —sin JavaScript— y un botón para **reproducir todos como playlist**.
 - **Reproductor propio** (overlay) con cola, navegación anterior/siguiente, **desplegable con toda la lista** para saltar a cualquier vídeo y controles **Auto / Bucle / Aleatorio**.
-- **Favoritos**, **playlists guardadas** y **suscripciones** guardados en la sesión del servidor; los botones de guardar/suscribir **alternan** (pulsar de nuevo quita), y puedes **añadir un vídeo a favoritos pegando su URL**.
+- **Favoritos**, **playlists guardadas** y **suscripciones** guardados en la sesión del servidor; los botones de guardar/suscribir **alternan** (pulsar de nuevo quita), podés **añadir un vídeo a favoritos pegando su URL** y **reproducir todos tus favoritos como una cola** con un botón, igual que en Suscripciones.
 - **Exportación e importación** de toda la configuración en un único JSON.
 
 ## Características
@@ -43,7 +43,7 @@ PluriTube agrega en una sola página los resultados de búsqueda de **YouTube** 
 - **Privacidad**: el navegador nunca contacta directamente con YouTube/PeerTube para el vídeo; todo pasa por el backend mediante enlaces firmados (`django.core.signing`).
 - **Reproducción de HLS**: las instancias PeerTube que solo ofrecen HLS se reproducen con [hls.js](https://github.com/video-dev/hls.js) vendorizado y un proxy `m3u8`/segmentos propio.
 - **Miniaturas proxy**: se sirven a través de `/api/thumb/` con caché en disco, útil si tu red bloquea los CDN de imágenes.
-- **Feeds de suscripciones con caché**: los RSS/Atom se cachean en el servidor (10 min por defecto) y se revalidan con peticiones condicionales, además de descargarse **en paralelo**. Con muchos canales, la página de suscripciones pasa de tardar segundos a ser casi instantánea (detalles en [`docs/carga-de-feeds.md`](docs/carga-de-feeds.md)).
+- **Feeds de suscripciones con caché**: los RSS/Atom se cachean en el servidor (10 min por defecto) y se revalidan con peticiones condicionales, además de descargarse **en paralelo**. Con muchos canales, la página de suscripciones pasa de tardar segundos a responder al toque (detalles en [`docs/carga-de-feeds.md`](docs/carga-de-feeds.md)).
 - **Proxy de vídeo con `Range`** y reintentos automáticos ante `401/403/410`.
 
 ## Stack
@@ -61,7 +61,7 @@ PluriTube agrega en una sola página los resultados de búsqueda de **YouTube** 
 - **`curl` o `wget`** (para la descarga de respaldo de `yt-dlp`).
 - Linux o macOS. En Debian/Ubuntu, si falta `venv`: `sudo apt install python3-venv`.
 
-> No se necesita **FFmpeg**: los formatos reproducidos son ficheros MP4 progresivos o HLS gestionado en el cliente.
+> No se necesita **FFmpeg**: los formatos reproducidos son archivos MP4 progresivos o HLS gestionado en el cliente.
 
 ## Instalación rápida
 
@@ -79,7 +79,7 @@ source venv/bin/activate
 python manage.py runserver
 ```
 
-Abre <http://127.0.0.1:8000/>.
+Abrí <http://127.0.0.1:8000/>.
 
 ## Instalación manual
 
@@ -106,17 +106,23 @@ python manage.py migrate
 python manage.py runserver
 ```
 
+> **Mantené `yt-dlp` al día.** YouTube cambia seguido y una versión vieja deja de
+> ofrecer formatos: el síntoma típico es `Requested format is not available`.
+> Actualizalo con `yt-dlp -U` (o bajate el binario nightly). La app no fuerza
+> ningún cliente de YouTube: deja que yt-dlp elija, que es lo que hoy devuelve
+> el MP4 progresivo `18` y URLs que sirven.
+
 ## Uso
 
-1. Escribe una búsqueda en la portada y pulsa **Buscar**. Verás resultados de YouTube y PeerTube mezclados.
-2. En cada tarjeta puedes:
+1. Escribí una búsqueda en la portada y pulsá **Buscar**. Vas a ver resultados de YouTube y PeerTube mezclados.
+2. En cada tarjeta podés:
    - **Reproducir aquí** el vídeo en el reproductor incrustado.
    - **Guardar / quitar** el vídeo de favoritos (el mismo botón alterna).
    - **Suscribirte / desuscribirte** del canal (el mismo botón alterna).
    - Si es una playlist: **Reproducir playlist**, **Abrir URL**, **Ver lista** o **Guardar / quitar** la playlist.
-3. En **Suscripciones** verás los vídeos de tus canales en orden cronológico. Filtra por plataforma o canal y pulsa **Reproducir todo como playlist**.
-4. En **Playlist** puedes añadir una playlist pegando su URL (queda guardada en la lista) y ver sus vídeos con **Ver lista**. En **Favoritos** puedes añadir un vídeo pegando su URL.
-5. En **Exportar** descargas tu configuración; en **Importar** la vuelves a cargar (subiendo el fichero o pegando el JSON).
+3. En **Suscripciones** vas a ver los vídeos de tus canales en orden cronológico. Filtrá por plataforma o canal y pulsá **Reproducir todo como playlist**.
+4. En **Playlist** podés añadir una playlist pegando su URL (queda guardada en la lista) y ver sus vídeos con **Ver lista**. En **Favoritos** podés añadir un vídeo pegando su URL y pulsar **Reproducir todo como playlist** para verlos todos seguidos.
+5. En **Exportar** descargás tu configuración; en **Importar** la volvés a cargar (subiendo el archivo o pegando el JSON).
 
 ### Reproductor
 
@@ -137,7 +143,7 @@ Todas están definidas en `search/urls.py` (namespace `search`) y montadas en la
 | `/playlist/` | GET/POST | Añadir una playlist por URL (`action=add_url`) y ver una lista (`?url=`); guardadas paginadas (`?spage=`) y entradas (`?page=`) |
 | `/playlists/save/` | POST | Guardar/quitar playlist guardada |
 | `/export/` | GET | Descargar `video-searcher-config.json` |
-| `/import/` | GET/POST | Importar configuración (fichero o JSON pegado) |
+| `/import/` | GET/POST | Importar configuración (archivo o JSON pegado) |
 | `/api/resolve/` | GET | Resolver un vídeo → JSON con stream firmado y `kind` (`file`/`hls`) |
 | `/api/playlist/` | GET | Listar entradas de una playlist en JSON para el reproductor |
 | `/api/stream/` | GET | Proxy de vídeo progresivo con `Range` y reintentos |
@@ -152,7 +158,7 @@ Variables de entorno opcionales:
 | Variable | Por defecto | Descripción |
 | --- | --- | --- |
 | `YTDLP_BIN` | `yt-dlp` en `PATH`, si no `/usr/bin/yt-dlp` | Ruta al ejecutable `yt-dlp` |
-| `YTDLP_PLAYER_CLIENT` | `android` | Cliente de YouTube para yt-dlp. El de por defecto (`tv_samsung`) devuelve URLs que dan 403 |
+| `YTDLP_PLAYER_CLIENT` | vacío (lo elige yt-dlp) | Cliente de YouTube para yt-dlp. Vacío deja que yt-dlp elija, que hoy da el MP4 progresivo `18` con URLs que sirven. `android` ya no sirve (sólo storyboards) y `android_vr` da 403 |
 | `THUMB_CACHE_DIR` | `$TMPDIR/video_searcher_thumbs` | Directorio de caché de miniaturas |
 | `THUMB_CACHE_TTL` | `259200` (3 días) | Vida de la caché de miniaturas, en segundos |
 | `THUMB_CACHE_MAX_FILES` | `1000` | Nº máximo de miniaturas en caché (poda las más antiguas) |
@@ -162,7 +168,7 @@ Variables de entorno opcionales:
 | `FEED_TIMEOUT` | `8` (s) | Timeout de cada petición HTTP de feed/canal |
 | `FEED_CONCURRENCY` | `6` | Número de feeds descargados en paralelo |
 
-> Ajustes de desarrollo: `DEBUG=True` y `ALLOWED_HOSTS=['*']`. **No es una configuración lista para producción**: para desplegar, define `DEBUG=False`, un `SECRET_KEY` propio, `ALLOWED_HOSTS` y `CSRF_TRUSTED_ORIGINS`. El middleware `DevAnyOriginCsrfMiddleware` solo actúa con `DEBUG=True`.
+> Ajustes de desarrollo: `DEBUG=True` y `ALLOWED_HOSTS=['*']`. **No es una configuración lista para producción**: para desplegar, definí `DEBUG=False`, un `SECRET_KEY` propio, `ALLOWED_HOSTS` y `CSRF_TRUSTED_ORIGINS`. El middleware `DevAnyOriginCsrfMiddleware` solo actúa con `DEBUG=True`.
 
 ## Exportar e importar
 
@@ -179,7 +185,7 @@ Variables de entorno opcionales:
 }
 ```
 
-**Importar** (`/import/`) fusiona ese JSON con lo que ya tengas, deduplicando por enlace/feed. Acepta un fichero `.json` o el contenido pegado. Solo se aceptan enlaces `http(s)`.
+**Importar** (`/import/`) fusiona ese JSON con lo que ya tengas, deduplicando por enlace/feed. Acepta un archivo `.json` o el contenido pegado. Solo se aceptan enlaces `http(s)`.
 
 ## Estructura del proyecto
 
@@ -225,7 +231,7 @@ source venv/bin/activate
 python manage.py test
 ```
 
-Actualmente: **84 tests OK**. Verificación adicional de configuración:
+Actualmente: **91 tests OK**. Verificación adicional de configuración:
 
 ```bash
 python manage.py check
@@ -234,11 +240,11 @@ python manage.py check
 ## Notas y limitaciones
 
 - **Sin modelos de base de datos**: favoritos, suscripciones y playlists viven en `request.session`. La base de datos solo guarda sesiones (requiere `migrate`).
-- El **scraper de YouTube** depende del HTML/JSON interno de YouTube; si cambia su estructura, los resultados de YouTube pueden aparecer vacíos sin dar error.
+- **Ojo:** el **scraper de YouTube** depende del HTML/JSON interno de YouTube; si cambia su estructura, los resultados de YouTube pueden aparecer vacíos sin dar error.
 - La **detección de playlists** depende de la búsqueda: no todas las consultas devuelven playlists.
 - **PeerTube solo-HLS**: algunas instancias entregan un `-fragmented.mp4` que el navegador no reproduce como MP4 progresivo; por eso se usa hls.js y el proxy `/api/hls/`.
 - **Sin FFmpeg**: no se mezclan pistas de audio/vídeo separadas ni se soporta DASH.
-- La página de suscripciones descarga los feeds de tus canales. Se **cachean en el servidor** (10 min por defecto) y se piden **en paralelo**, así que con muchos canales la primera carga puede tardar unos segundos pero las siguientes son casi instantáneas. Si el origen de un feed falla, se muestra lo último cacheado.
+- La página de suscripciones descarga los feeds de tus canales. Se **cachean en el servidor** (10 min por defecto) y se piden **en paralelo**, así que con muchos canales la primera carga puede tardar unos segundos pero las siguientes salen al toque. Si el origen de un feed falla, se muestra lo último cacheado.
 - Los enlaces **Código fuente** y **Licencia de uso** del sitio son marcadores pendientes de definir.
 
 ## Créditos
