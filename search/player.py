@@ -31,10 +31,12 @@ USER_AGENT = (
     "(KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36"
 )
 
-#: Cliente de YouTube que usa yt-dlp. El cliente por defecto (``tv_samsung``)
-#: devuelve URLs de googlevideo que responden 403; ``android`` sí funciona.
-#: Se puede cambiar con la variable de entorno ``YTDLP_PLAYER_CLIENT``.
-YTDLP_PLAYER_CLIENT = os.environ.get("YTDLP_PLAYER_CLIENT", "android")
+#: Cliente de YouTube que usa yt-dlp. Vacío = no forzar ninguno y dejar que
+#: yt-dlp elija (hoy da el MP4 progresivo ``18`` con URLs que sirven).
+#: Forzar ``android`` ya no sirve: sólo devuelve storyboards. ``android_vr``
+#: lista el ``18`` pero sus URLs responden 403 (piden PO token). Se puede
+#: cambiar con la variable de entorno ``YTDLP_PLAYER_CLIENT``.
+YTDLP_PLAYER_CLIENT = os.environ.get("YTDLP_PLAYER_CLIENT", "").strip()
 
 # Prioriza un único fichero progresivo http(s) con audio y vídeo para poder
 # reproducirlo en un <video> nativo. Excluye HLS/DASH (los navegadores no los
@@ -108,10 +110,13 @@ def _run_ytdlp(url, fmt):
         "--no-playlist",
         "--skip-download",
         "--socket-timeout", "20",
-        "--extractor-args", f"youtube:player_client={YTDLP_PLAYER_CLIENT}",
-        "-f", fmt,
-        "--", url,
     ]
+    if YTDLP_PLAYER_CLIENT:
+        command += [
+            "--extractor-args",
+            f"youtube:player_client={YTDLP_PLAYER_CLIENT}",
+        ]
+    command += ["-f", fmt, "--", url]
     try:
         proc = subprocess.run(
             command, capture_output=True, text=True, timeout=EXTRACT_TIMEOUT,
@@ -124,6 +129,12 @@ def _run_ytdlp(url, fmt):
     if proc.returncode != 0:
         detail = (proc.stderr or "").strip().splitlines()
         message = detail[-1] if detail else "yt-dlp no pudo procesar el vídeo."
+        if "Requested format is not available" in message:
+            message = (
+                "YouTube no ofreció ningún formato reproducible. "
+                "Actualizá yt-dlp (yt-dlp -U): las versiones viejas dejaron de "
+                "listar el MP4 progresivo."
+            )
         raise PlayerError(message)
 
     try:

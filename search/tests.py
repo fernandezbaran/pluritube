@@ -492,6 +492,42 @@ class ExtractMediaKindTests(SimpleTestCase):
         self.assertFalse(player._looks_like_fragmented_mp4(""))
 
 
+class YtdlpCommandTests(SimpleTestCase):
+    @patch.object(player.subprocess, "run")
+    def test_no_player_client_by_default(self, run):
+        run.return_value = SimpleNamespace(
+            returncode=0, stdout='{"url": "https://cdn.test/a.mp4"}', stderr=""
+        )
+        with patch.object(player, "YTDLP_PLAYER_CLIENT", ""):
+            player._run_ytdlp("https://youtu.be/x", "best")
+        argv = run.call_args[0][0]
+        self.assertNotIn("--extractor-args", argv)
+
+    @patch.object(player.subprocess, "run")
+    def test_player_client_is_passed_when_set(self, run):
+        run.return_value = SimpleNamespace(
+            returncode=0, stdout='{"url": "https://cdn.test/a.mp4"}', stderr=""
+        )
+        with patch.object(player, "YTDLP_PLAYER_CLIENT", "web_safari"):
+            player._run_ytdlp("https://youtu.be/x", "best")
+        argv = run.call_args[0][0]
+        self.assertIn("youtube:player_client=web_safari", argv)
+
+    @patch.object(player.subprocess, "run")
+    def test_missing_format_suggests_updating_ytdlp(self, run):
+        run.return_value = SimpleNamespace(
+            returncode=1,
+            stdout="",
+            stderr=(
+                "ERROR: [youtube] x: Requested format is not available. "
+                "Use --list-formats for a list of available formats"
+            ),
+        )
+        with self.assertRaises(PlayerError) as ctx:
+            player._run_ytdlp("https://youtu.be/x", "best")
+        self.assertIn("Actualizá yt-dlp", str(ctx.exception))
+
+
 class PageBaseTests(SimpleTestCase):
     def test_removes_page_and_keeps_filters(self):
         request = SimpleNamespace(GET=QueryDict("filter=youtube&channel=x&page=3"))
